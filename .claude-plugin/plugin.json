@@ -1,6 +1,7 @@
 {
   "name": "apple-signin",
   "version": "1.0.0",
+  "repository": "https://github.com/Sasuke-inu/apple-signin-skill",
   "description": "End-to-end workflow for setting up Sign in with Apple on any new project. Covers Apple Developer Portal, Client Secret JWT generation and rotation, platform integration (Supabase / Auth.js / Firebase / custom), code templates, and automatic calendar reminders.",
   "author": {
     "name": "trackertech",

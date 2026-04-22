@@ -26,7 +26,7 @@ Every new project becomes a 30-minute checklist instead of a day-long research e
 ### Option A — Symlink into `~/.claude/skills/` (fastest; tracks repo updates)
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/apple-signin-skill.git ~/Developer/apple-signin-skill
+git clone https://github.com/Sasuke-inu/apple-signin-skill.git ~/Developer/apple-signin-skill
 ln -sf ~/Developer/apple-signin-skill/skills/apple-signin ~/.claude/skills/apple-signin
 ```
 
