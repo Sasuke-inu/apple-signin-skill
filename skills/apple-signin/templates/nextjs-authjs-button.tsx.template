@@ -1,0 +1,48 @@
+/**
+ * Apple Sign In button for Next.js + Auth.js (NextAuth v5).
+ *
+ * Usage:
+ *   Copy as src/components/apple-signin-button.tsx
+ *
+ * Prerequisites:
+ *   - auth.ts has: providers: [Apple]
+ *   - .env.local has AUTH_APPLE_ID + AUTH_APPLE_SECRET
+ *   - Apple Services ID Return URLs includes:
+ *     https://yourapp.com/api/auth/callback/apple
+ */
+import { signIn } from '@/auth'
+
+export function AppleSignInButton() {
+  return (
+    <form
+      action={async () => {
+        'use server'
+        await signIn('apple', { redirectTo: '/' })
+      }}
+    >
+      <button
+        type="submit"
+        style={{
+          width: '100%',
+          padding: '11px 16px',
+          background: '#fff',
+          color: '#000',
+          border: 'none',
+          borderRadius: 10,
+          fontSize: 14,
+          fontWeight: 500,
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 8,
+        }}
+      >
+        <svg width="16" height="16" viewBox="0 0 814 1000" fill="currentColor" aria-hidden="true">
+          <path d="M788.1 340.9c-5.8 4.5-108.2 62.2-108.2 190.5 0 148.4 130.3 200.9 134.2 202.2-.6 3.2-20.7 71.9-68.7 141.9-42.8 61.6-87.5 123.1-155.5 123.1s-85.5-39.5-164-39.5c-76 0-103.7 40.8-165.9 40.8s-105-42.5-148.3-88.1c-50.2-51.6-95.4-132-115.7-218.1-7-28.5-10.4-57.5-10.4-86 0-147.1 94.2-225.1 186.1-225.1 49.2 0 90.2 31.7 121.1 31.7 29.5 0 75.4-33.5 133.9-33.5 108.3 0 153.5 67.3 153.5 67.3zm-118.3-138.2c23.9-28.5 40.8-68.3 40.8-108.1 0-5.5-.5-11.1-1.5-16 0-.6-.1-1.3-.3-2.1-36.1 1.4-79.3 24.2-105.3 53.9-22.2 26-42 65.8-42 105.5 0 6 1 12 1.5 13.9 2.7.3 5.5.5 8.3.5 33.4 0 73.8-22 98.5-47.6z" />
+        </svg>
+        Continue with Apple
+      </button>
+    </form>
+  )
+}

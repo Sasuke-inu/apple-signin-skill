@@ -1,0 +1,39 @@
+# Apple Sign In credentials — NEVER commit
+*.p8
+AuthKey_*
+.apple-signin/
+*.client_secret
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dist/
+build/
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# Claude Code / OMC runtime state
+.omc/
+.claude/local.json
+
+# Logs
+*.log
+rotations.log
+
+# OS
+Thumbs.db
+ehthumbs.db

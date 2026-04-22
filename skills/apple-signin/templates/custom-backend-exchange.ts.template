@@ -1,0 +1,127 @@
+/**
+ * Custom OAuth backend — Apple token exchange.
+ *
+ * Use this when you're NOT using Supabase/Auth.js/Firebase.
+ * This implements step 3-4 of the Apple OAuth flow:
+ *   1. Frontend shows Apple button (templates/web-apple-js-api.html)
+ *   2. Apple redirects to your /auth/apple/callback with ?code=xxx
+ *   3. This handler exchanges code → id_token via appleid.apple.com
+ *   4. Verify id_token, create/fetch user, issue your session
+ *
+ * Dependencies:
+ *   npm install jsonwebtoken jwks-rsa
+ */
+import jwt from 'jsonwebtoken'
+import fs from 'node:fs'
+import jwksClient from 'jwks-rsa'
+
+const APPLE_TEAM_ID     = process.env.APPLE_TEAM_ID!          // e.g. "94X38L6P37"
+const APPLE_SERVICES_ID = process.env.APPLE_SERVICES_ID!      // e.g. "com.foo.app.web"
+const APPLE_KEY_ID      = process.env.APPLE_KEY_ID!           // e.g. "G6RQ8F3M67"
+const APPLE_P8_PATH     = process.env.APPLE_P8_PATH!          // path to AuthKey_XXX.p8
+
+const APPLE_ISS = 'https://appleid.apple.com'
+
+/** Generate short-lived Client Secret JWT (ES256, 6-month expiry). */
+export function generateAppleClientSecret(): string {
+  const privateKey = fs.readFileSync(APPLE_P8_PATH, 'utf8')
+  const now = Math.floor(Date.now() / 1000)
+  return jwt.sign(
+    {
+      iss: APPLE_TEAM_ID,
+      iat: now,
+      exp: now + 15777000, // 6 months (Apple max)
+      aud: APPLE_ISS,
+      sub: APPLE_SERVICES_ID,
+    },
+    privateKey,
+    { algorithm: 'ES256', keyid: APPLE_KEY_ID }
+  )
+}
+
+/** Exchange authorization code for tokens. */
+export async function exchangeAppleCode(code: string, redirectUri: string) {
+  const body = new URLSearchParams({
+    client_id: APPLE_SERVICES_ID,
+    client_secret: generateAppleClientSecret(),
+    code,
+    grant_type: 'authorization_code',
+    redirect_uri: redirectUri,
+  })
+
+  const res = await fetch(`${APPLE_ISS}/auth/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body,
+  })
+
+  if (!res.ok) {
+    const text = await res.text()
+    throw new Error(`Apple token exchange failed (${res.status}): ${text}`)
+  }
+
+  return (await res.json()) as {
+    access_token: string
+    id_token: string
+    refresh_token?: string
+    expires_in: number
+    token_type: string
+  }
+}
+
+/** Verify Apple id_token signature + claims. Returns decoded user info. */
+export async function verifyAppleIdToken(idToken: string): Promise<{
+  sub: string
+  email?: string
+  email_verified?: boolean
+  is_private_email?: boolean
+}> {
+  const client = jwksClient({ jwksUri: `${APPLE_ISS}/auth/keys` })
+
+  return new Promise((resolve, reject) => {
+    jwt.verify(
+      idToken,
+      (header, callback) => {
+        client.getSigningKey(header.kid, (err, key) => {
+          if (err) return callback(err)
+          callback(null, key?.getPublicKey())
+        })
+      },
+      {
+        audience: APPLE_SERVICES_ID,
+        issuer: APPLE_ISS,
+      },
+      (err, decoded) => {
+        if (err) return reject(err)
+        resolve(decoded as any)
+      }
+    )
+  })
+}
+
+/**
+ * Example Express-style handler:
+ *
+ * app.post('/auth/apple/callback', async (req, res) => {
+ *   const { code, id_token } = req.body.authorization
+ *   const user = req.body.user  // only sent on FIRST sign-in!
+ *
+ *   const tokens = await exchangeAppleCode(code, 'https://yourapp.com/auth/apple/callback')
+ *   const claims = await verifyAppleIdToken(tokens.id_token)
+ *
+ *   // Upsert user — sub is Apple's stable user ID
+ *   const dbUser = await db.users.upsert({
+ *     where: { appleSub: claims.sub },
+ *     create: {
+ *       appleSub: claims.sub,
+ *       email: claims.email,
+ *       name: user?.name ? `${user.name.firstName} ${user.name.lastName}` : null,
+ *     },
+ *     update: { email: claims.email },
+ *   })
+ *
+ *   // Issue your session (JWT cookie, iron-session, etc.)
+ *   await issueSession(res, dbUser.id)
+ *   res.redirect('/')
+ * })
+ */
